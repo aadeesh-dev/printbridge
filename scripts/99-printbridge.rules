@@ -1,0 +1,4 @@
+# PrintBridge udev hotplug trigger
+# Automatically triggers PrintBridge USB printer re-provisioning when a USB printer is attached.
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTRS{bInterfaceClass}=="07", RUN+="/usr/bin/systemctl try-reload-or-restart printbridge.service"
+ACTION=="add", SUBSYSTEM=="usbmisc", KERNEL=="lp*", RUN+="/usr/bin/printbridge setup"

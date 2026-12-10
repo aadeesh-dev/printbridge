@@ -1,0 +1,23 @@
+[Unit]
+Description=PrintBridge Universal USB Print Server & AirPrint/IPP Bridge
+Documentation=https://github.com/aadeesh-dev/printbridge
+After=network-online.target cups.service avahi-daemon.service
+Wants=network-online.target cups.service avahi-daemon.service
+
+[Service]
+Type=simple
+ExecStartPre=/usr/bin/printbridge setup
+ExecStart=/usr/bin/printbridge serve --port 9100
+Restart=always
+RestartSec=5
+Environment=RUST_LOG=info
+
+# Security & Resource Hardening
+NoNewPrivileges=false
+PrivateTmp=true
+ProtectHome=true
+ReadWritePaths=/etc/printbridge /var/lib/printbridge /etc/cups /etc/avahi /etc/modprobe.d /etc/systemd/system /usr/bin /sys /boot /dev/usb /tmp
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

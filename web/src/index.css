@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+
+  --apple-canvas: #F5F5F7;
+  --apple-surface: #FFFFFF;
+  --apple-secondary-surface: #EFEFF4;
+  --apple-bar-bg: rgba(245, 245, 247, 0.78);
+  --apple-border: rgba(0, 0, 0, 0.06);
+  --apple-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  --apple-text: #1D1D1F;
+  --apple-text-secondary: #6E6E73;
+  --apple-accent: #0071E3;
+  --apple-green: #34C759;
+  --apple-amber: #FF9F0A;
+  --apple-red: #FF3B30;
+  --apple-segmented-bg: rgba(118, 118, 128, 0.12);
+  --apple-segmented-active: #FFFFFF;
+
+  @media (prefers-color-scheme: dark) {
+    --apple-canvas: #000000;
+    --apple-surface: #1C1C1E;
+    --apple-secondary-surface: #2C2C2E;
+    --apple-bar-bg: rgba(17, 17, 19, 0.78);
+    --apple-border: rgba(255, 255, 255, 0.08);
+    --apple-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    --apple-text: #F5F5F7;
+    --apple-text-secondary: #98989D;
+    --apple-accent: #0A84FF;
+    --apple-green: #30D158;
+    --apple-amber: #FF9F0A;
+    --apple-red: #FF453A;
+    --apple-segmented-bg: rgba(118, 118, 128, 0.24);
+    --apple-segmented-active: #3A3A3C;
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --apple-canvas: light-dark(#F5F5F7, #000000);
+    --apple-surface: light-dark(#FFFFFF, #1C1C1E);
+    --apple-secondary-surface: light-dark(#EFEFF4, #2C2C2E);
+    --apple-bar-bg: light-dark(rgba(245, 245, 247, 0.78), rgba(17, 17, 19, 0.78));
+    --apple-border: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.08));
+    --apple-shadow: light-dark(0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.25));
+    --apple-text: light-dark(#1D1D1F, #F5F5F7);
+    --apple-text-secondary: light-dark(#6E6E73, #98989D);
+    --apple-accent: light-dark(#0071E3, #0A84FF);
+    --apple-green: light-dark(#34C759, #30D158);
+    --apple-amber: #FF9F0A;
+    --apple-red: light-dark(#FF3B30, #FF453A);
+    --apple-segmented-bg: light-dark(rgba(118, 118, 128, 0.12), rgba(118, 118, 128, 0.24));
+    --apple-segmented-active: light-dark(#FFFFFF, #3A3A3C);
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  background-color: var(--apple-canvas);
+  color: var(--apple-text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-mono-apple {
+  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.apple-topbar {
+  background-color: var(--apple-bar-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--apple-border);
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.apple-main {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+  padding-bottom: max(2rem, env(safe-area-inset-bottom));
+}
+
+.apple-card {
+  background-color: var(--apple-surface);
+  border: 1px solid var(--apple-border);
+  box-shadow: var(--apple-shadow);
+}
+
+.apple-subcard {
+  background-color: var(--apple-secondary-surface);
+}
+
+.apple-segmented {
+  background-color: var(--apple-segmented-bg);
+}
+
+.apple-segmented-active {
+  background-color: var(--apple-segmented-active);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.apple-tap {
+  touch-action: manipulation;
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 140ms ease, background-color 140ms ease;
+}
+
+.apple-tap:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.text-apple-secondary {
+  color: var(--apple-text-secondary);
+}
+
+.text-apple-accent {
+  color: var(--apple-accent);
+}
+
+.bg-apple-accent {
+  background-color: var(--apple-accent);
+}
+
+.text-apple-green {
+  color: var(--apple-green);
+}
+
+.text-apple-amber {
+  color: var(--apple-amber);
+}
+
+.text-apple-red {
+  color: var(--apple-red);
+}
+
+[role="tab"][aria-selected="true"] {
+  background-color: var(--apple-segmented-active);
+  color: var(--apple-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}

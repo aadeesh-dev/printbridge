@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F5F5F7" />
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('printbridge-theme-mode') || 'system';
+          var dayStart = localStorage.getItem('printbridge-day-start') || '06:30';
+          var nightStart = localStorage.getItem('printbridge-night-start') || '18:30';
+          var toMin = function (s, fb) {
+            var p = (s || '').split(':');
+            if (p.length !== 2) return fb;
+            var h = Number(p[0]), m = Number(p[1]);
+            return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : fb;
+          };
+          var resolved = 'light';
+          if (mode === 'dark') {
+            resolved = 'dark';
+          } else if (mode === 'light') {
+            resolved = 'light';
+          } else if (mode === 'auto') {
+            var now = new Date();
+            var mins = now.getHours() * 60 + now.getMinutes();
+            var ds = toMin(dayStart, 390);
+            var ns = toMin(nightStart, 1110);
+            var isDay = ds < ns ? (mins >= ds && mins < ns) : (mins >= ds || mins < ns);
+            resolved = isDay ? 'light' : 'dark';
+          } else {
+            resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          var csMeta = document.querySelector('meta[name="color-scheme"]');
+          if (csMeta) csMeta.content = mode === 'system' ? 'light dark' : resolved;
+          var tcMeta = document.querySelector('meta[name="theme-color"]');
+          if (tcMeta) tcMeta.content = resolved === 'dark' ? '#000000' : '#F5F5F7';
+        } catch (_) {}
+      })();
+    </script>
+    <title>PrintBridge</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

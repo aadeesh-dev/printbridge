@@ -1,0 +1,204 @@
+name: Release PrintBridge
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version tag (e.g. v0.1.0) for dry-run"
+        required: false
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-frontend:
+    name: Build Web Dashboard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+
+  build-rust:
+    name: Build ${{ matrix.target }}
+    needs: build-frontend
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-latest
+            deb_arch: arm64
+            linker_pkg: gcc-aarch64-linux-gnu
+            cargo_linker_env: CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER
+            cargo_linker_val: aarch64-linux-gnu-gcc
+          - target: armv7-unknown-linux-musleabihf
+            os: ubuntu-latest
+            deb_arch: armhf
+            linker_pkg: gcc-arm-linux-gnueabihf
+            cargo_linker_env: CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER
+            cargo_linker_val: arm-linux-gnueabihf-gcc
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+            deb_arch: amd64
+            linker_pkg: musl-tools
+            cargo_linker_env: CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER
+            cargo_linker_val: x86_64-linux-gnu-gcc
+          - target: aarch64-apple-darwin
+            os: macos-14
+            deb_arch: none
+            linker_pkg: ""
+            cargo_linker_env: CARGO_TERM_COLOR
+            cargo_linker_val: always
+          - target: x86_64-apple-darwin
+            os: macos-13
+            deb_arch: none
+            linker_pkg: ""
+            cargo_linker_env: CARGO_TERM_COLOR
+            cargo_linker_val: always
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: Install Linux cross-compilation tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends dpkg-dev ${{ matrix.linker_pkg }}
+      - name: Build static release binary
+        env:
+          ${{ matrix.cargo_linker_env }}: ${{ matrix.cargo_linker_val }}
+        run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Package .tar.gz and .deb artifacts
+        shell: bash
+        run: |
+          RAW_TAG="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            RAW_TAG="${{ inputs.version }}"
+          fi
+          VERSION="${RAW_TAG#v}"
+          if [[ -z "$VERSION" || "$VERSION" == "main" ]]; then VERSION="0.1.0"; fi
+
+          mkdir -p dist stage
+          BIN_PATH="target/${{ matrix.target }}/release/printbridge"
+          cp "$BIN_PATH" "stage/printbridge"
+          chmod 0755 "stage/printbridge"
+          cp README.md LICENSE "stage/"
+          tar -czf "dist/printbridge-${VERSION}-${{ matrix.target }}.tar.gz" -C stage .
+
+          if [[ "${{ matrix.deb_arch }}" != "none" ]]; then
+            chmod +x scripts/build-deb.sh
+            ./scripts/build-deb.sh "$VERSION" "${{ matrix.deb_arch }}" "$BIN_PATH" dist
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/*
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: build-rust
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      sha256sums: ${{ steps.checksums.outputs.table }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: release-assets
+      - id: meta
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - id: checksums
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          {
+            echo 'table<<EOF'
+            cat SHA256SUMS.txt
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/*
+
+  update-homebrew-tap:
+    name: Update Homebrew Tap Formula
+    needs: publish-release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    env:
+      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+      TAP_REPO: ${{ github.repository_owner }}/homebrew-tap
+      VERSION: ${{ needs.publish-release.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: release-assets
+      - name: Render and push Formula/printbridge.rb
+        run: |
+          if [[ -z "${HOMEBREW_TAP_TOKEN:-}" ]]; then
+            echo "HOMEBREW_TAP_TOKEN secret is not configured; skipping Homebrew tap push gracefully."
+            exit 0
+          fi
+
+          cd release-assets
+          SHA_MAC_ARM="$(sha256sum "printbridge-${VERSION}-aarch64-apple-darwin.tar.gz" | awk '{print $1}')"
+          SHA_MAC_X64="$(sha256sum "printbridge-${VERSION}-x86_64-apple-darwin.tar.gz" | awk '{print $1}')"
+          SHA_LIN_ARM="$(sha256sum "printbridge-${VERSION}-aarch64-unknown-linux-musl.tar.gz" | awk '{print $1}')"
+          SHA_LIN_X64="$(sha256sum "printbridge-${VERSION}-x86_64-unknown-linux-musl.tar.gz" | awk '{print $1}')"
+          cd ..
+
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/${TAP_REPO}.git" tap-repo
+          mkdir -p tap-repo/Formula
+
+          sed \
+            -e "s|__REPO__|${GITHUB_REPOSITORY}|g" \
+            -e "s|__VERSION__|${VERSION}|g" \
+            -e "s|__SHA256_MACOS_ARM64__|${SHA_MAC_ARM}|g" \
+            -e "s|__SHA256_MACOS_X86_64__|${SHA_MAC_X64}|g" \
+            -e "s|__SHA256_LINUX_ARM64__|${SHA_LIN_ARM}|g" \
+            -e "s|__SHA256_LINUX_X86_64__|${SHA_LIN_X64}|g" \
+            packaging/homebrew/printbridge.rb > tap-repo/Formula/printbridge.rb
+
+          cd tap-repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/printbridge.rb
+          if git diff --cached --quiet; then
+            echo "Formula/printbridge.rb unchanged."
+          else
+            git commit -m "printbridge ${VERSION}"
+            git push
+          fi

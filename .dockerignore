@@ -1,0 +1,7 @@
+target/
+dist/
+web/node_modules/
+web/dist/
+.git/
+*.deb
+.DS_Store

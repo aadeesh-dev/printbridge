@@ -1,0 +1,35 @@
+name: Bug Report
+description: Report a bug in PrintBridge daemon, AirPrint bridge, hardening, or Web UI
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Describe the Bug
+      description: What happened, and what did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Run `sudo printbridge setup`
+        2. Send an AirPrint job from iOS 18...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "e.g. PrintBridge v0.1.0, Raspberry Pi Zero 2 W, Raspberry Pi OS Bookworm"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: "`printbridge doctor` Output & Diagnostic Bundle"
+      description: Paste `sudo printbridge doctor` output and drag-and-drop your `sudo printbridge bundle` `.tar.gz` archive here.
+    validations:
+      required: true

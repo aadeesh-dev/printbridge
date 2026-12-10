@@ -61,13 +61,13 @@ jobs:
             cargo_linker_env: CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER
             cargo_linker_val: x86_64-linux-gnu-gcc
           - target: aarch64-apple-darwin
-            os: macos-14
+            os: macos-latest
             deb_arch: none
             linker_pkg: ""
             cargo_linker_env: CARGO_TERM_COLOR
             cargo_linker_val: always
           - target: x86_64-apple-darwin
-            os: macos-13
+            os: macos-latest
             deb_arch: none
             linker_pkg: ""
             cargo_linker_env: CARGO_TERM_COLOR
